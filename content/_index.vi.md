@@ -26,7 +26,7 @@ chapter: false
 
 &emsp; **Thời gian thực tập:** Từ 01/11/2026 đến 31/12/2026
 
-![Ảnh đại diện](/images/avatar.png)
+![Ảnh đại diện](images/avatar.png)
 
 ### Nội dung báo cáo
 
