@@ -1,43 +1,36 @@
 ---
-title : "Create an S3 Interface endpoint"
-date : 2024-01-01
-weight : 2
-chapter : false
-pre : " <b> 5.4.2 </b> "
+title: "Inspect EC2 with SSM Session Manager"
+date: 2026-12-30
+weight: 2
+chapter: false
+pre: " <b> 5.4.2 </b> "
 ---
 
-In this section you will create and test an S3 interface endpoint using the simulated on-premises environment deployed as part of this workshop.
+When something looks off on the server — or when you just want to verify container health directly — you connect through **AWS Systems Manager Session Manager** instead of SSH.
 
-1. Return to the Amazon VPC menu. In the navigation pane, choose Endpoints, then click Create Endpoint.
+1. Open the **AWS Management Console** in **Asia Pacific (Singapore) ap-southeast-1** and search for **Systems Manager**.
+2. In the left navigation menu under **Node Management**, click **Session Manager**, then choose **Start session**.
+3. Select the running Project V EC2 instance and click **Start session** to open an audited shell right in your browser.
 
-2. In Create endpoint console:
-+ Name the interface endpoint
-+ In Service category, choose **aws services** 
 
-![name](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint1.png)
+4. Check the tail of the cloud-init bootstrap log and inspect all Docker containers on the host:
 
-3.  In the Search box, type S3 and press Enter. Select the endpoint named com.amazonaws.us-east-1.s3. Ensure that the Type column indicates Interface.
+```bash
+sudo tail -n 50 /var/log/cloud-init-output.log
+sudo docker ps -a
+```
 
-![service](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint2.png)
++ Verify that **project_v_migrate** exited with status **0** after applying SQL migrations 001 through 004.
++ Verify that **project-v-api**, **project-v-web**, and **Caddy** all show an **Up** status.
 
-4. For VPC, select VPC Cloud from the drop-down.
-{{% notice warning %}}
-Make sure to choose "VPC Cloud" and not "VPC On-prem"
-{{% /notice %}}
-+ Expand **Additional settings** and ensure that Enable DNS name is *not* selected (we will use this in the next part of the workshop)
+5. Confirm the bootstrap script wrote the runtime environment file onto the host without printing any secret values to your screen:
 
-![vpc](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint3.png)
+```bash
+ls -l /opt/project-v/.env.prod
+```
 
-5. Select 2 subnets in the following AZs: us-east-1a and us-east-1b
+6. Click **Terminate** when you are done so the Session Manager session closes cleanly.
 
-![subnets](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint4.png)
+> **Screenshot Placeholder:** Add a screenshot of the SSM Session Manager browser shell showing sudo docker ps -a with project_v_migrate exited (0) and project-v-api, project-v-web, and Caddy running.
 
-6. For Security group, choose SGforS3Endpoint:
-
-![sg](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint5.png)
-
-7. Keep the default policy - full access and click Create endpoint
-
-![success](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint-success.png)
-
-Congratulation on successfully creating S3 interface endpoint. In the next step, we will test the interface endpoint.
+Now that you have confirmed the containers are healthy on the host, the next step checks how their logs stream into Amazon CloudWatch Logs.

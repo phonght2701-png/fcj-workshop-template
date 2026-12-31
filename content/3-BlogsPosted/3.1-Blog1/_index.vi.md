@@ -1,31 +1,20 @@
 ---
 title: "Blog 1"
-date: 2024-01-01
+date: 2026-12-02
 weight: 1
 chapter: false
 pre: " <b> 3.1. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
 
-# SESSION POLICIES TRONG AMAZON EKS POD IDENTITY
+# Cấu hình Docker Compose Production với Caddy HTTPS & SSE Streaming cho Project V
 
-Amazon EKS Pod Identity vừa bổ sung tính năng session policies, cho phép bạn thu hẹp quyền IAM một cách linh hoạt và chính xác cho từng pod mà không cần tạo thêm nhiều IAM roles riêng biệt. Đây là bước tiến quan trọng giúp áp dụng nguyên tắc least privilege hiệu quả hơn trong môi trường Kubernetes quy mô lớn.
+Khi chuyển **Project V** từ môi trường phát triển cục bộ sang cấu hình production đóng gói bằng Docker (`WCM-55`, PR #40), một trong những yêu cầu quan trọng là bật HTTPS bảo mật mà vẫn giữ cho luồng phản hồi AI thời gian thực (Server-Sent Events – SSE) không bị trễ hay gián đoạn.
 
-Các điểm chính cần nắm:
+### Các điểm chính
 
-* Session policy là một IAM policy inline được chỉ định khi tạo hoặc cập nhật Pod Identity association.
-* Quyền hiệu quả = intersection (giao) giữa permissions của IAM role và session policy → session policy chỉ có thể thu hẹp, không thể mở rộng quyền.
-* Giúp tránh tình trạng over-permissioning khi reuse chung một IAM role cho nhiều workloads có nhu cầu khác nhau.
-* Hỗ trợ cả same-account và cross-account (qua IAM role chaining).
-* Giảm đáng kể số lượng IAM roles cần quản lý, tránh chạm giới hạn quota IAM trong cluster lớn.
-* Cấu hình dễ dàng qua AWS Management Console, AWS CLI hoặc AWS SDK khi tạo association giữa Kubernetes ServiceAccount và IAM role.
+- **Tách riêng Production Profile:** Sử dụng `docker-compose.prod.yml`, `client/Dockerfile.prod` và `.env.prod.example` tách biệt hoàn toàn với môi trường local để tránh rò rỉ biến môi trường hoặc công cụ debug.
+- **HTTPS tự động với Caddy 2:** Đặt Caddy làm reverse proxy phía trước API và giao diện web tĩnh để tự động quản lý TLS/HTTPS và phục vụ qua HTTP/2 với cấu hình gọn nhẹ.
+- **Định tuyến SSE không bị buffer:** Thêm `flush_interval -1` cho route `/api/*` trên Caddy để các token phản hồi từ AI được đẩy thẳng tới trình duyệt ngay lập tức.
+- **Tăng cường bảo mật mặc định:** Bật cookie `HttpOnly; Secure`, giới hạn CORS nghiêm ngặt, thêm security headers, thiết lập healthcheck cho cả `postgres`, `api`, `web` và cô lập database trong mạng Docker nội bộ.
 
-Tính năng này đặc biệt hữu ích khi bạn có nhiều ứng dụng chạy trên cùng một IAM role nhưng cần giới hạn quyền khác nhau (ví dụ: một pod chỉ đọc S3 bucket cụ thể, pod khác chỉ gọi một số API nhất định).
-
-...Hình ảnh...
-
-...Link...
-
-...Hướng dẫn...
+Cấu hình này đã được kiểm thử thực tế trên máy cục bộ với phản hồi `HTTP/2 200` tại `/` và `/api/health`, tạo nền tảng sẵn sàng cho việc triển khai lên môi trường staging và cloud.

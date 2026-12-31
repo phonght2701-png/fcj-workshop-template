@@ -1,43 +1,36 @@
 ---
-title : "Tạo một S3 Interface endpoint"
-date : 2024-01-01
-weight : 2
-chapter : false
-pre : " <b> 5.4.2 </b> "
+title: "Kiểm tra EC2 bằng SSM Session Manager"
+date: 2026-12-30
+weight: 2
+chapter: false
+pre: " <b> 5.4.2 </b> "
 ---
 
-Trong phần này, bạn sẽ tạo và kiểm tra Interface Endpoint  S3 bằng cách sử dụng môi trường truyền thống mô phỏng.
+Khi cần kiểm tra sự cố trên máy chủ — hoặc đơn giản là muốn xem trực tiếp trạng thái container — bạn kết nối qua **AWS Systems Manager Session Manager** thay vì dùng SSH.
 
-1. Quay lại Amazon VPC menu. Trong thanh điều hướng bên trái, chọn Endpoints, sau đó click Create Endpoint.
+1. Mở **AWS Management Console** tại vùng **Asia Pacific (Singapore) ap-southeast-1** và tìm kiếm dịch vụ **Systems Manager**.
+2. Ở thanh điều hướng bên trái, dưới mục **Node Management**, chọn **Session Manager**, sau đó bấm **Start session**.
+3. Chọn máy chủ Amazon EC2 của Project V đang chạy và bấm **Start session** để mở phiên shell có ghi nhật ký kiểm toán ngay trên trình duyệt.
 
-2. Trong Create endpoint console:
-+ Đặt tên interface endpoint
-+ Trong Service category, chọn **aws services** 
 
-![name](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint1.png)
+4. Xem phần cuối nhật ký khởi tạo cloud-init và kiểm tra toàn bộ các container Docker trên máy chủ:
 
-3.  Trong Search box, gõ S3 và nhấn Enter. Chọn endpoint có tên com.amazonaws.us-east-1.s3. Đảm bảo rằng cột Type có giá trị Interface.
+```bash
+sudo tail -n 50 /var/log/cloud-init-output.log
+sudo docker ps -a
+```
 
-![service](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint2.png)
++ Xác nhận **project_v_migrate** đã thoát với mã trạng thái **0** sau khi chạy xong SQL migrations 001 đến 004.
++ Xác nhận **project-v-api**, **project-v-web** và **Caddy** đều ở trạng thái **Up**.
 
-4. Đối với VPC, chọn VPC Cloud từ drop-down.
-{{% notice warning %}}
-Đảm bảo rằng bạn chọn "VPC Cloud" và không phải "VPC On-prem"
-{{% /notice %}}
-+ Mở rộng **Additional settings** và đảm bảo rằng Enable DNS name *không* được chọn (sẽ sử dụng điều này trong phần tiếp theo của workshop)
+5. Xác nhận script khởi tạo đã ghi tệp môi trường chạy xuống máy chủ mà không in giá trị secrets ra màn hình:
 
-![vpc](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint3.png)
+```bash
+ls -l /opt/project-v/.env.prod
+```
 
-5. Chọn 2 subnets trong AZs sau: us-east-1a and us-east-1b
+6. Bấm **Terminate** sau khi hoàn tất để đóng phiên Session Manager gọn gàng.
 
-![subnets](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint4.png)
+> **Vị trí ảnh chụp màn hình:** Bổ sung ảnh chụp cửa sổ SSM Session Manager trên trình duyệt hiển thị kết quả lệnh sudo docker ps -a với project_v_migrate exited (0) và project-v-api, project-v-web cùng Caddy đang chạy.
 
-6. Đối với Security group, chọn SGforS3Endpoint:
-
-![sg](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint5.png)
-
-7. Giữ default policy - full access và click Create endpoint
-
-![success](/images/5-Workshop/5.4-S3-onprem/s3-interface-endpoint-success.png)
-
-Chúc mừng bạn đã tạo thành công S3 interface endpoint. Ở bước tiếp theo, chúng ta sẽ kiểm tra interface endpoint.
+Sau khi xác nhận các container đang chạy khỏe trên máy chủ, bước tiếp theo sẽ kiểm tra cách log của chúng được đẩy về Amazon CloudWatch Logs.

@@ -1,40 +1,43 @@
 ---
-title : "Create a gateway endpoint"
-date : 2024-01-01 
-weight : 1
-chapter : false
-pre : " <b> 5.3.1 </b> "
+title: "Seed Secrets into SSM Parameter Store"
+date: 2026-12-30
+weight: 1
+chapter: false
+pre: " <b> 5.3.1 </b> "
 ---
 
-1. Open the [Amazon VPC console](https://us-east-1.console.aws.amazon.com/vpc/home?region=us-east-1#Home:)
-2. In the navigation pane, choose **Endpoints**, then click **Create Endpoint**:
+#### Prepare Variables and Upload Runtime Secrets
+
+1. From the root of your **Project V** repository, copy **infra/terraform.tfvars.example** to **infra/terraform.tfvars** and edit it with your deployment settings:
+
+```powershell
+Copy-Item infra/terraform.tfvars.example infra/terraform.tfvars
+```
+
++ Set a globally unique, lowercase **Amazon S3** bucket name for the Knowledge Vault.
++ Set the **PostgreSQL** master username and a strong password for Amazon RDS.
++ Leave the opt-in public-launch flags (**enable_elastic_ip**, **custom_domain**, and **production_mode**) set to false so the stack stays in $0.00 demo-teardown mode.
 
 {{% notice note %}}
-You will see **6 existing VPC endpoints** that support **AWS Systems Manager (SSM)**. These endpoints were deployed automatically by the **CloudFormation Templates** for this workshop.
+Always seed **SSM Parameter Store** before running **terraform apply**. During first boot, EC2 cloud-init runs **sync-and-up.sh** to pull every parameter under /project-v/prod/* straight from Parameter Store. If those keys are not in SSM yet when the instance starts, the bootstrap script cannot build the runtime environment or launch the containers.
 {{% /notice %}}
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/endpoints.png)
+2. Run **seed-ssm.ps1** from the repository root using your **project-v-cli** profile:
 
-3. In the Create endpoint console:
-+ Specify name of the endpoint: ```s3-gwe```
-+ In service category, choose **AWS services**
+```powershell
+$env:AWS_PROFILE = "project-v-cli"
+.\seed-ssm.ps1
+```
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/create-s3-gwe1.png)
++ **AWS Systems Manager Parameter Store** encrypts every SecureString parameter at rest with the AWS-managed KMS key (**alias/aws/ssm**).
++ The script also generates a 64-character hex **LOCAL_KMS_KEY**, which the backend uses to wrap user-supplied BYOK LLM API keys before saving them in PostgreSQL.
 
-+ In **Services**, type ```s3``` in the search box and choose the service with type **gateway**
+3. Confirm that the parameter names exist under **/project-v/prod** without printing decrypted values to your terminal:
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/services.png)
+```powershell
+aws ssm get-parameters-by-path --path /project-v/prod --region ap-southeast-1 --profile project-v-cli --query Parameters[].Name
+```
 
-+ For VPC, select **VPC Cloud** from the drop-down.
-+ For **Configure route tables**, select the route table that is already associated with **two subnets** (note: this is not the main route table for the VPC, but a second route table created by CloudFormation).
++ You can also open the **AWS Systems Manager** console in **ap-southeast-1**, choose **Parameter Store** in the left navigation pane, and verify that your /project-v/prod/* entries appear as **SecureString**.
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/vpc.png)
-
-+ **For Policy**, leave the default option, **Full Access**, to allow full access to the service. You will deploy **a VPC endpoint policy** in a later lab module to demonstrate restricting access to **S3 buckets** based on policies.
-
-![endpoint](/images/5-Workshop/5.3-S3-vpc/policy.png)
-
-+ Do not add a tag to the VPC endpoint at this time.
-+ Click **Create endpoint**, then click x after receiving a successful creation message.
-
-![endpoint](/images/5-Workshop/5.3-S3-vpc/complete.png)
+> **Screenshot Placeholder:** Add a screenshot of the AWS Systems Manager Parameter Store list in ap-southeast-1 showing the /project-v/prod/* SecureString parameter names. Do not click Show decrypted value before capturing the screenshot.

@@ -1,95 +1,60 @@
 ---
-title : "Test the Gateway Endpoint"
-date : 2024-01-01 
-weight : 2
-chapter : false
-pre : " <b> 5.3.2 </b> "
+title: "Provision AWS Infrastructure with Terraform"
+date: 2026-12-30
+weight: 2
+chapter: false
+pre: " <b> 5.3.2 </b> "
 ---
 
-#### Create S3 bucket
+#### Initialize and Validate Terraform
 
-1. Navigate to **S3 management console**
-2. In the Bucket console, choose **Create bucket**
+1. Open your terminal and change into the **infra** directory inside your **Project V** repository.
+2. Run **terraform init** to download the **hashicorp/aws** provider, then run **terraform validate** to check the configuration before touching AWS:
 
-![Create bucket](/images/5-Workshop/5.3-S3-vpc/create-bucket.png)
+```powershell
+cd infra
+$env:AWS_PROFILE = "project-v-cli"
+terraform init
+terraform validate
+```
 
-3. In **the Create bucket console**
-+ **Name the bucket**: choose a name that hasn't been given to any bucket globally (hint: lab number and your name)
++ Confirm Terraform reports that the configuration is valid before moving on.
 
-![Bucket name](/images/5-Workshop/5.3-S3-vpc/bucket-name.png)
+#### Preview and Apply the Stack
 
-+ Leave other fields as they are (default)
-+ Scroll down and choose **Create bucket**
+1. Run **terraform plan** to review every resource Terraform will create in **ap-southeast-1**:
 
-![Create](/images/5-Workshop/5.3-S3-vpc/create-button.png) 
+```powershell
+terraform plan
+```
 
-+ Successfully create S3 bucket.
++ **Compute:** One **EC2 t3.micro** instance running Ubuntu 24.04 LTS (IMDSv2 enforced, 20 GB encrypted gp3 EBS root volume) configured with Docker Engine and Caddy.
++ **Database:** One private **RDS PostgreSQL 16** (**db.t4g.micro**) instance with pgvector, 20 GB of encrypted gp3 storage, and **publicly_accessible** set to false.
++ **Storage and Logs:** One private **S3 Knowledge Vault** bucket (AES256 encryption, BucketOwnerEnforced, all public access blocked) and the **/project-v/prod** CloudWatch Log Group with 7-day retention.
++ **Security:** The least-privilege **ProjectV-EC2-Role** IAM instance profile alongside security groups that keep SSH port 22 closed and allow RDS port 5432 traffic only from the EC2 security group.
 
-![Success](/images/5-Workshop/5.3-S3-vpc/bucket-success.png)
+2. Apply the configuration and enter **yes** when Terraform prompts for confirmation:
 
-#### Connect to EC2 with session manager
+```powershell
+terraform apply
+```
 
-+ For this workshop, you will use **AWS Session Manager** to access several **EC2 instances**. **Session Manager** is a fully managed **AWS Systems Manager** capability that allows you to manage your **Amazon EC2 instances**  and on-premises virtual machines (VMs) through an interactive one-click browser-based shell. Session Manager provides secure and auditable instance management without the need to open inbound ports, maintain bastion hosts, or manage SSH keys.
-
-+ First Cloud AI Journey [Lab](https://000058.awsstudygroup.com/1-introduce/) for indepth understanding of Session manager.
-
-1. In the **AWS Management Console**, start typing ```Systems Manager``` in the quick search box and press **Enter**:
-
-![system manager](/images/5-Workshop/5.3-S3-vpc/sm.png)
-
-2. From the **Systems Manager** menu, find **Node Management** in the left menu and click **Session Manager**:
-
-![system manager](/images/5-Workshop/5.3-S3-vpc/sm1.png)
-
-3. Click **Start Session**, and select **the EC2 instance** named **Test-Gateway-Endpoint**. 
 {{% notice info %}}
-This EC2 instance is already running in "VPC Cloud" and will be used to test connectivity to Amazon S3 through the Gateway endpoint you just created (s3-gwe). {{% /notice %}}
+Provisioning takes roughly 5 to 8 minutes, with most of that time spent waiting for Amazon RDS to finish initializing. After **terraform apply** completes, give EC2 cloud-init another 2 to 3 minutes to run **sync-and-up.sh**, pull the GHCR container images, apply SQL migrations 001 through 004, and request the Let's Encrypt TLS certificate via Caddy.
+{{% /notice %}}
 
-![Start session](/images/5-Workshop/5.3-S3-vpc/start-session.png)
+#### Inspect Terraform Outputs
 
-**Session Manager** will open a new browser tab with a shell prompt: sh-4.2 $
+1. When **terraform apply** finishes, copy or note the four outputs printed in your terminal:
++ **app_url:** The live HTTPS address (an automatic sslip.io domain in demo mode).
++ **ec2_public_ip:** The public IPv4 address attached to the EC2 host.
++ **rds_endpoint:** The private VPC hostname for PostgreSQL 16.
++ **s3_bucket_name:** The globally unique Knowledge Vault bucket created by Terraform.
 
-![Success](/images/5-Workshop/5.3-S3-vpc/start-session-success.png)
+2. If you later customize encryption settings, note one detail caught during live rehearsal: **kms_key_arn** in **infra/ec2.tf** is handled with a null-safe check so default AWS-managed SSM encryption works cleanly without Terraform template errors.
 
-You have successfully start a session - connect to the EC2 instance in VPC cloud. In the next step, we will create a S3 bucket and a file in it. 
-
-#### Create a file and upload to s3 bucket
-
-1. Change to the ssm-user's home directory by typing ```cd ~``` in the CLI
-
-![Change user's dir](/images/5-Workshop/5.3-S3-vpc/cli1.png)
-
-2. Create a new file to use for testing with the command ```fallocate -l 1G testfile.xyz```, which will create a file of 1GB size named "testfile.xyz".
-
-![Create file](/images/5-Workshop/5.3-S3-vpc/cli-file.png)
-
-3. Upload file to S3 bucket with command ```aws s3 cp testfile.xyz s3://your-bucket-name```. Replace your-bucket-name with the name of S3 bucket that you created earlier.
-
-![Uploaded](/images/5-Workshop/5.3-S3-vpc/uploaded.png)
-
-You have successfully uploaded the file to your S3 bucket. You can now terminate the session.
-
-#### Check object in S3 bucket
-
-1. Navigate to S3 console.  
-2. Click the name of your s3 bucket
-3. In the Bucket console, you will see the file you have uploaded to your S3 bucket
-
-![Check S3](/images/5-Workshop/5.3-S3-vpc/check-s3-bucket.png)
+> **Screenshot Placeholder:** Add a screenshot of the terminal output showing terraform apply completing with app_url, ec2_public_ip, rds_endpoint, and s3_bucket_name printed at the end.
 
 #### Section summary
 
-Congratulation on completing access to S3 from VPC. In this section, you created a Gateway endpoint for Amazon S3, and used the AWS CLI to upload an object. The upload worked because the Gateway endpoint allowed communication to S3, without needing an Internet Gateway attached to "VPC Cloud". This demonstrates the functionality of the Gateway endpoint as a secure path to S3 without traversing the Public Internet.
-
-
-
-
-
-
-
-
-
-
-
-
-
+You have seeded Project V's runtime secrets into **SSM Parameter Store** as encrypted SecureString values and provisioned the full **ap-southeast-1** infrastructure with **Terraform**. The compute host, private RDS PostgreSQL database, S3 Knowledge Vault, and CloudWatch Log Group are now running behind locked-down security groups with SSH port 22 closed. In Section 5.4, we will verify the live HTTPS app, open a zero-SSH Session Manager shell, and inspect container logs in CloudWatch.

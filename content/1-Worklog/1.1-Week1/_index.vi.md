@@ -1,59 +1,31 @@
 ---
 title: "Worklog Tuần 1"
-date: 2024-01-01
+date: 2026-11-04
 weight: 1
 chapter: false
 pre: " <b> 1.1. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 1:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+- Thiết kế sơ đồ cơ sở dữ liệu logic (ERD) cho Project V.
+- Triển khai các bản migration cốt lõi trên PostgreSQL (người dùng, phiên làm việc, LangGraph, vector knowledge vault, telemetry).
+- Thiết lập Node.js connection pool và kiểm tra kết nối cơ sở dữ liệu.
 
-### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+### Các công việc đã triển khai trong tuần này:
 
+| STT | Mã Ticket | Công việc | Ngày bắt đầu | Ngày hoàn thành |
+| --- | --- | --- | --- | --- |
+| 1 | **WCM-7** | Thiết kế Database Schema (ERD) cho nền tảng Project V | 04/11/2026 | 05/11/2026 |
+| 2 | **WCM-18** | Phác thảo Logical ERD Map | 10/11/2026 | 10/11/2026 |
+| 3 | **WCM-19** | Migration 001 – Bảng Users, Sessions và các bảng cốt lõi | 10/11/2026 | 10/11/2026 |
+| 4 | **WCM-20** | Migration 002 – Các bảng lưu trạng thái LangGraph | 10/11/2026 | 10/11/2026 |
+| 5 | **WCM-21** | Migration 003 – Vector Knowledge Vault (`pgvector`) | 10/11/2026 | 10/11/2026 |
+| 6 | **WCM-22** | Migration 004 – Bảng Telemetry & Rollup | 10/11/2026 | 10/11/2026 |
+| 7 | **WCM-23** | Thiết lập Node.js Connection Pool & Validation | 10/11/2026 | 10/11/2026 |
 
 ### Kết quả đạt được tuần 1:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
-
-* Đã tạo và cấu hình AWS Free Tier account thành công.
-
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
-
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+- Hoàn thành thiết kế **Database Schema (ERD)** (`WCM-7`, `WCM-18`) bao quát các thực thể chính của hệ thống.
+- Hoàn tất **6/6 đầu việc con** thuộc **Database Migrations (`WCM-15`)**, gồm Migrations 001–004 và module kiểm tra kết nối DB trên Node.js (`WCM-23`).
+- Sẵn sàng hạ tầng cơ sở dữ liệu để triển khai Docker Compose và tích hợp API ở tuần tiếp theo.

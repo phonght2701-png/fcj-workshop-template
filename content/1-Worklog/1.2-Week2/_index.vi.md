@@ -1,59 +1,30 @@
 ---
 title: "Worklog Tuần 2"
-date: 2024-01-01
-weight: 1
+date: 2026-11-17
+weight: 2
 chapter: false
 pre: " <b> 1.2. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 2:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+- Triển khai bản migration `pending_actions` phục vụ cơ chế phê duyệt (HITL).
+- Đóng gói môi trường phát triển cục bộ bằng Docker Compose với PostgreSQL (`pgvector`).
+- Xây dựng API xác thực (Auth) và đăng nhập demo nhanh (1-Click Demo Login).
+- Lên kế hoạch chuẩn hóa mã nguồn và trình chạy kiểm thử thống nhất.
 
-### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+### Các công việc đã triển khai trong tuần này:
 
+| STT | Mã Ticket | Công việc | Ngày bắt đầu | Ngày hoàn thành | PR |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **WCM-24** | Migration 005 – Tạo bảng `pending_actions` | 17/11/2026 | 17/11/2026 | PR #5 |
+| 2 | **WCM-25** | Docker Compose Local Stack (`postgres` `pgvector`, API, Web) | 17/11/2026 | 17/11/2026 | PR #6 |
+| 3 | **WCM-43** | Auth & 1-Click Demo Login API (`POST`) | 25/11/2026 | 25/11/2026 | PR #15 |
+| 4 | **WCM-48** | *(Backlog)* Dọn dẹp repo, Unified Test Runner | 25/11/2026 | Backlog | PR #16 |
 
 ### Kết quả đạt được tuần 2:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
-
-* Đã tạo và cấu hình AWS Free Tier account thành công.
-
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
-
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+- Hoàn thành **Migration 005 (`WCM-24`, PR #5)** cho bảng `pending_actions`.
+- Thiết lập thành công **Docker Compose Local Stack (`WCM-25`, PR #6)** giúp chạy đồng bộ database `pgvector`, backend API và frontend.
+- Hoàn thiện **Auth & 1-Click Demo Login API (`WCM-43`, PR #15)** phục vụ đăng nhập và trải nghiệm demo nhanh.
+- Lên khung công việc **Repo Hygiene & Unified Test Runner (`WCM-48`, PR #16)** để tiếp tục chuẩn hóa trong các tuần sau.

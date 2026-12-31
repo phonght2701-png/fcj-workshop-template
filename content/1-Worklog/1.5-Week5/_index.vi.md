@@ -1,59 +1,28 @@
 ---
 title: "Worklog Tuần 5"
-date: 2024-01-01
-weight: 1
+date: 2026-12-29
+weight: 5
 chapter: false
 pre: " <b> 1.5. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
 
 ### Mục tiêu tuần 5:
 
-* Kết nối, làm quen với các thành viên trong First Cloud AI Journey.
-* Hiểu dịch vụ AWS cơ bản, cách dùng console & CLI.
+- Triển khai nhánh `main` mới nhất của Project V trên máy cục bộ bằng Docker Compose và thực hiện kiểm thử E2E / UAT.
+- Tổng hợp và báo cáo kết quả UAT (lỗi provider, lỗi state machine HITL, lỗi giao diện responsive).
+- Thiết lập và xuất bản trang báo cáo thực tập cá nhân bằng Hugo trên GitHub Pages.
 
-### Các công việc cần triển khai trong tuần này:
-| Thứ | Công việc                                                                                                                                                                                   | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------- | ----------------------------------------- |
-| 2   | - Làm quen với các thành viên FCAJ <br> - Đọc và lưu ý các nội quy, quy định tại đơn vị thực tập                                                                                             | 11/08/2025   | 11/08/2025      |
-| 3   | - Tìm hiểu AWS và các loại dịch vụ <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                            | 12/08/2025   | 12/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Tạo AWS Free Tier account <br> - Tìm hiểu AWS Console & AWS CLI <br> - **Thực hành:** <br>&emsp; + Tạo AWS account <br>&emsp; + Cài AWS CLI & cấu hình <br> &emsp; + Cách sử dụng AWS CLI | 13/08/2025   | 13/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Tìm hiểu EC2 cơ bản: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - Các cách remote SSH vào EC2 <br> - Tìm hiểu Elastic IP   <br>                  | 14/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Thực hành:** <br>&emsp; + Tạo EC2 instance <br>&emsp; + Kết nối SSH <br>&emsp; + Gắn EBS volume                                                                                         | 15/08/2025   | 15/08/2025      | <https://cloudjourney.awsstudygroup.com/> |
+### Các công việc đã triển khai trong tuần này:
 
+| STT | Công việc / Ticket | Nội dung công việc | Ngày bắt đầu | Ngày hoàn thành | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Docker Build & Deploy** | Kéo nhánh `main` mới nhất của `LuisLuu/WCMIH_AWS_I` và chạy 3 container (`api`, `web`, `db` tại `:3001`, `:5174`, `:5432`) | 29/12/2026 | 29/12/2026 | Tất cả dịch vụ `Healthy`/`Running` |
+| 2 | **UAT (`WCM-87`)** | Kiểm thử chấp nhận người dùng (E2E/UAT) cho các luồng chat AI, HITL và giao diện responsive | 30/12/2026 | 30/12/2026 | Đã tổng hợp danh sách lỗi |
+| 3 | **Documentation Pack** | Tích hợp gói tài liệu chung `project-v-shared-pack.zip` (Proposal, Workshop, Kiến trúc & Ngân sách) vào template Hugo | 31/12/2026 | 31/12/2026 | 31 file dùng chung |
+| 4 | **Internship Report Site** | Fork, clone và cập nhật `fcj-workshop-template` với Worklog Tuần 1–5, sẵn sàng xuất bản lên GitHub Pages | 31/12/2026 | 31/12/2026 | `phonght2701-png/fcj-workshop-template` |
 
 ### Kết quả đạt được tuần 5:
 
-* Hiểu AWS là gì và nắm được các nhóm dịch vụ cơ bản: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
-
-* Đã tạo và cấu hình AWS Free Tier account thành công.
-
-* Làm quen với AWS Management Console và biết cách tìm, truy cập, sử dụng dịch vụ từ giao diện web.
-
-* Cài đặt và cấu hình AWS CLI trên máy tính bao gồm:
-  * Access Key
-  * Secret Key
-  * Region mặc định
-  * ...
-
-* Sử dụng AWS CLI để thực hiện các thao tác cơ bản như:
-
-  * Kiểm tra thông tin tài khoản & cấu hình
-  * Lấy danh sách region
-  * Xem dịch vụ EC2
-  * Tạo và quản lý key pair
-  * Kiểm tra thông tin dịch vụ đang chạy
-  * ...
-
-* Có khả năng kết nối giữa giao diện web và CLI để quản lý tài nguyên AWS song song.
-* ...
-
-
+- Build và chạy ổn định toàn bộ hệ thống Project V (`api`, `web`, `db`) từ nhánh `main` mới nhất.
+- Hoàn tất **UAT (`WCM-87`)** và ghi nhận đầy đủ các lỗi liên quan đến provider, state machine HITL và hiển thị responsive.
+- Hoàn thiện tích hợp gói tài liệu chung (`project-v-shared-pack.zip`) cùng toàn bộ **Worklog Tuần 1–5** lên trang báo cáo thực tập cá nhân.

@@ -1,0 +1,19 @@
+﻿Estimate summary
+Upfront cost,Monthly cost,Total 12 months cost,Currency
+0,36.35,436.20,USD
+,,* Includes upfront cost
+
+
+Detailed Estimate
+Group hierarchy,Region,Description,Service,Upfront,Monthly,First 12 months total,Currency,Status,Configuration summary
+My Estimate,Asia Pacific (Singapore),,Amazon EC2 ,0,11.556,138.67,USD,,"Tenancy (Shared Instances), Operating system (Linux), Workload (Consistent, Number of instances: 1), Advance EC2 instance (t3.micro), Pricing strategy (On-Demand Utilization: 100 %Utilized/Month), Enable monitoring (disabled), EBS Storage amount (20 GB), DT Inbound: Not selected (0 TB per month), DT Outbound: Not selected (0 TB per month), DT Intra-Region: (0 TB per month)"
+My Estimate,Asia Pacific (Singapore),,VPN Connection,0,0,0.00,USD,,Working days per month (22)
+My Estimate,Asia Pacific (Singapore),,Public IPv4 Address,0,3.65,43.80,USD,,Number of In-use public IPv4 addresses (1)
+My Estimate,Asia Pacific (Singapore),,Amazon RDS for PostgreSQL,0,21.009999999999998,252.12,USD,,"Storage amount (20 GB), Storage volume (General Purpose SSD (gp3)), Nodes (1), Instance Type (db.t4g.micro), Utilization (On-Demand only) (100 %Utilized/Month), Deployment Option (Single-AZ), Pricing Model (OnDemand)"
+My Estimate,Asia Pacific (Singapore),,S3 Standard,0,0.13,1.56,USD,,"S3 Standard storage (5 GB per month), PUT, COPY, POST, LIST requests to S3 Standard (2.000), GET, SELECT, and all other requests from S3 Standard (2.000)"
+My Estimate,Asia Pacific (Singapore),,Data Transfer,0,0,0.00,USD,,
+
+
+
+Acknowledgement
+"* AWS Pricing Calculator provides only an estimate of your AWS fees and doesn't include any taxes that might apply. Your actual fees depend on a variety of factors, including your actual usage of AWS services."

@@ -1,59 +1,29 @@
 ---
-title : "Test the Interface Endpoint"
-date : 2024-01-01
-weight : 3
-chapter : false
-pre : " <b> 5.4.3 </b> "
+title: "Verify Container Logs in CloudWatch"
+date: 2026-12-30
+weight: 3
+chapter: false
+pre: " <b> 5.4.3 </b> "
 ---
 
-#### Get the regional DNS name of S3 interface endpoint
-1. From the Amazon VPC menu, choose Endpoints.
+#### Inspect Log Streams in the AWS Console
 
-2. Click the name of newly created endpoint: s3-interface-endpoint. Click details and save the regional DNS name of the endpoint (the first one) to your text-editor for later use. 
+1. Open **Amazon CloudWatch** in **ap-southeast-1** and choose **Log groups** from the left navigation pane.
+2. Open the **/project-v/prod** log group created by Terraform.
+3. Confirm that structured JSON log events appear across three separate streams shipped by Docker's **awslogs** driver (configured via the **docker-compose.aws.yml** override):
++ The **migrate** stream confirms SQL migrations 001 through 004 ran cleanly against Amazon RDS.
++ The **api** stream captures Express startup messages, incoming request logs, and multi-provider LLM routing activity.
++ The **web** stream records frontend container serving activity.
+4. Check the **Retention** column on **/project-v/prod** and confirm it is set to **7 days**. That short retention window keeps log storage comfortably inside the 5 GB/month CloudWatch Free Tier allowance.
 
-![dns name](/images/5-Workshop/5.4-S3-onprem/dns.png)
+#### Optional CLI Verification
 
+1. If you prefer checking from your local terminal, list the active log streams with AWS CLI:
 
-#### Connect to EC2 instance in "VPC On-prem"
-
-1. Navigate to **Session manager** by typing "session manager" in the search box 
-
-2. Click **Start Session**, and select the EC2 instance named **Test-Interface-Endpoint**. This EC2 instance is running in "VPC On-prem" and will be used to test connectivty to Amazon S3 through the Interface endpoint we just created. Session Manager will open a new browser tab with a shell prompt: **sh-4.2 $**
-
-![Start session](/images/5-Workshop/5.4-S3-onprem/start-session.png)
-
-3. Change to the ssm-user's home directory with command "cd ~"
-
-4. Create a file named testfile2.xyz
-```
-fallocate -l 1G testfile2.xyz
+```powershell
+aws logs describe-log-streams --log-group-name /project-v/prod --region ap-southeast-1 --profile project-v-cli
 ```
 
-![user](/images/5-Workshop/5.4-S3-onprem/cli1.png)
+2. One detail worth keeping in mind if you edit **docker-compose.aws.yml** later: Docker Engine requires the exact **awslogs-stream** driver option name (caught and fixed during live rehearsal) so each container routes to its dedicated stream without failing on startup.
 
-
-5. Copy file to the same S3 bucket we created in section 3.2
-
-```
-aws s3 cp --endpoint-url https://bucket.<Regional-DNS-Name> testfile2.xyz s3://<your-bucket-name>
-``` 
-+ This command requires the --endpoint-url parameter, because you need to use the endpoint-specific DNS name to access S3 using an Interface endpoint.
-+ Do not include the leading ' * ' when copying/pasting the regional DNS name.
-+ Provide your S3 bucket name created earlier
-
-![copy file](/images/5-Workshop/5.4-S3-onprem/cli2.png)
-
-
-Now the file has been added to your S3 bucket. Let check your S3 bucket in the next step.
-
-#### Check Object in S3 bucket
-
-1. Navigate to S3 console
-2. Click Buckets
-3. Click the name of your bucket and you will see testfile2.xyz has been added to your bucket
-
-![check bucket](/images/5-Workshop/5.4-S3-onprem/check-bucket.png)
-
-
-
-
+> **Screenshot Placeholder:** Add a screenshot of the /project-v/prod log group in Amazon CloudWatch showing the migrate, api, and web streams along with sample structured JSON log events.

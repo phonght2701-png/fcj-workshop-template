@@ -1,57 +1,27 @@
 ---
 title: "Week 3 Worklog"
-date: 2024-01-01
-weight: 1
+date: 2026-12-02
+weight: 3
 chapter: false
 pre: " <b> 1.3. </b> "
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
-
 
 ### Week 3 Objectives:
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+- Create a dedicated production Docker Compose profile for Project V.
+- Configure HTTPS/TLS termination and reverse proxying with Caddy.
+- Harden production security defaults, networking, and healthchecks across all services.
 
 ### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
 
+| STT | Ticket | Task Description | Start Date | Completion Date | PR |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **WCM-55** | Production Docker Profile (`docker-compose.prod.yml`, `client/Dockerfile.prod`, `.env.prod.example`) | 02/12/2026 | 02/12/2026 | PR #40 |
+| 2 | **WCM-55** | Configure Caddy 2 reverse proxy with automatic HTTPS/TLS, HTTP/2, and SSE-safe `/api/*` routing (`flush_interval -1`) | 02/12/2026 | 02/12/2026 | PR #40 |
+| 3 | **WCM-55** | Enforce production security defaults (`HttpOnly; Secure` cookies, strict CORS, security headers, internal-only DB network, healthchecks) | 02/12/2026 | 02/12/2026 | PR #40 |
 
 ### Week 3 Achievements:
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
-
-* Successfully created and configured an AWS Free Tier account.
-
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
-
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
-
-* Used AWS CLI to perform basic operations such as:
-
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
-
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+- Completed **Production Docker Profile & HTTPS Reverse Proxy (`WCM-55`, PR #40)** ready for staging and production deployment.
+- Configured **Caddy 2** for automatic HTTPS termination, HTTP/2 static serving, and uninterrupted Server-Sent Events (SSE) proxying for AI chat streams.
+- Verified clean local HTTPS deployment returning `HTTP/2 200` on `/` and `/api/health` with service-level healthchecks across `postgres`, `api`, and `web`.

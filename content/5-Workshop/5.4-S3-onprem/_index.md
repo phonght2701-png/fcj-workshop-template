@@ -1,20 +1,23 @@
 ---
-title : "Access S3 from on-premises"
-date : 2024-01-01
-weight : 4
-chapter : false
-pre : " <b> 5.4. </b> "
+title: "Verify Deployment and Zero-SSH Operations"
+date: 2026-12-30
+weight: 4
+chapter: false
+pre: " <b> 5.4. </b> "
 ---
 
 #### Overview
 
-+ In this section, you will create an Interface endpoint to access Amazon S3 from a simulated on-premises environment. The Interface endpoint will allow you to route to Amazon S3 over a VPN connection from your simulated on-premises environment.
+Now that Terraform has built the **ap-southeast-1** stack, you will walk through four checks that confirm the live app works and show how day-to-day operations run without SSH:
 
-+ Why using **Interface endpoint**: 
-    + Gateway endpoints only work with resources running in the VPC where they are created. Interface endpoints work with resources running in VPC, and also resources running in on-premises environments. Connectivty from your on-premises environment to the cloud can be provided by AWS Site-to-Site VPN or AWS Direct Connect.
-    + Interface endpoints allow you to connect to services powered by AWS PrivateLink. These services include some AWS services, services hosted by other AWS customers and partners in their own VPCs (referred to as PrivateLink Endpoint Services), and supported AWS Marketplace Partner services. For this workshop, we will focus on connecting to Amazon S3.
++ Reach the app over public HTTPS with **Caddy** handling Let's Encrypt certificates automatically.
++ Inspect the EC2 host and Docker containers through **AWS Systems Manager Session Manager** — no open port 22, no bastion host, and no SSH keys.
++ Check centralized JSON container logs inside **Amazon CloudWatch Logs** under **/project-v/prod**.
++ Review the opt-in upgrades for a public launch: static Elastic IP, custom domain, RDS backups with deletion protection, and **GitHub Actions OIDC** deployments.
 
-![Interface endpoint architecture](/images/5-Workshop/5.4-S3-onprem/diagram3.png)
+#### Content
 
-
-
+- [Verify Live HTTPS Application](5.4.1-prepare/)
+- [Inspect EC2 with SSM Session Manager](5.4.2-create-interface-enpoint/)
+- [Verify Container Logs in CloudWatch](5.4.3-test-endpoint/)
+- [Optional Public Launch and OIDC CD](5.4.4-dns-simulation/)

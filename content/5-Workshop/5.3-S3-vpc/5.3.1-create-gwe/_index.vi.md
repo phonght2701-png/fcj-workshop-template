@@ -1,40 +1,43 @@
 ---
-title : "Tạo một Gateway Endpoint"
-date : 2024-01-01 
-weight : 1
-chapter : false
-pre : " <b> 5.3.1 </b> "
+title: "Nạp Secrets vào SSM Parameter Store"
+date: 2026-12-30
+weight: 1
+chapter: false
+pre: " <b> 5.3.1 </b> "
 ---
 
-1. Mở [Amazon VPC console](https://us-east-1.console.aws.amazon.com/vpc/home?region=us-east-1#Home:)
-2. Trong thanh điều hướng, chọn **Endpoints**, click **Create Endpoint**:
+#### Chuẩn bị biến cấu hình và Nạp Runtime Secrets
+
+1. Từ thư mục gốc của kho mã nguồn **Project V**, sao chép **infra/terraform.tfvars.example** sang **infra/terraform.tfvars** rồi điền thông số triển khai của bạn:
+
+```powershell
+Copy-Item infra/terraform.tfvars.example infra/terraform.tfvars
+```
+
++ Điền một tên **Amazon S3** bucket viết thường, duy nhất trên toàn cầu cho Knowledge Vault.
++ Đặt tên tài khoản quản trị **PostgreSQL** và mật khẩu đủ mạnh cho Amazon RDS.
++ Giữ các cờ public-launch tùy chọn (**enable_elastic_ip**, **custom_domain** và **production_mode**) ở giá trị false để hệ thống ở chế độ demo có thể xóa sạch về $0.00.
 
 {{% notice note %}}
-Bạn sẽ thấy 6 điểm cuối VPC hiện có hỗ trợ AWS Systems Manager (SSM). Các điểm cuối này được Mẫu CloudFormation triển khai tự động cho workshop này.
+Luôn nạp **SSM Parameter Store** trước khi chạy **terraform apply**. Trong lần khởi động đầu tiên, EC2 cloud-init sẽ chạy **sync-and-up.sh** để kéo toàn bộ tham số dưới /project-v/prod/* trực tiếp từ Parameter Store. Nếu các khóa này chưa có sẵn trên SSM khi máy chủ bật lên, script khởi tạo sẽ không tạo được tệp môi trường chạy và các container không thể khởi động.
 {{% /notice %}}
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/endpoints.png)
+2. Chạy **seed-ssm.ps1** từ thư mục gốc của dự án bằng profile **project-v-cli**:
 
-3. Trong Create endpoint console:
-+ Đặt tên cho endpoint: s3-gwe
-+ Trong service category, chọn **aws services**
+```powershell
+$env:AWS_PROFILE = "project-v-cli"
+.\seed-ssm.ps1
+```
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/create-s3-gwe1.png)
++ **AWS Systems Manager Parameter Store** mã hóa toàn bộ tham số SecureString khi lưu trữ bằng khóa KMS do AWS quản lý (**alias/aws/ssm**).
++ Script cũng tự sinh một chuỗi hex dài 64 ký tự cho **LOCAL_KMS_KEY**, được backend dùng để bọc khóa LLM API (BYOK) của người dùng trước khi lưu vào PostgreSQL.
 
-+ Trong **Services**, gõ "s3" trong hộp tìm kiếm và chọn dịch vụ với loại **gateway**
+3. Xác nhận danh sách tên tham số đã có mặt dưới **/project-v/prod** mà không in giá trị đã giải mã ra màn hình terminal:
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/services.png)
+```powershell
+aws ssm get-parameters-by-path --path /project-v/prod --region ap-southeast-1 --profile project-v-cli --query Parameters[].Name
+```
 
-+ Đối với VPC, chọn **VPC Cloud** từ drop-down menu.
-+ Đối với Route tables, chọn bảng định tuyến mà đã liên kết với 2 subnets (lưu ý: đây không phải là bảng định tuyến chính cho VPC mà là bảng định tuyến thứ hai do CloudFormation tạo).
++ Bạn cũng có thể mở bảng điều khiển **AWS Systems Manager** tại **ap-southeast-1**, chọn **Parameter Store** ở thanh điều hướng bên trái và kiểm tra các mục /project-v/prod/* hiển thị với kiểu **SecureString**.
 
-![endpoint](/images/5-Workshop/5.3-S3-vpc/vpc.png)
-
-+ Đối với Policy, để tùy chọn mặc định là Full access để cho phép toàn quyền truy cập vào dịch vụ. Bạn sẽ triển khai VPC endpoint policy trong phần sau để chứng minh việc hạn chế quyền truy cập vào S3 bucket dựa trên các policies.
-
-![endpoint](/images/5-Workshop/5.3-S3-vpc/policy.png)
-
-+ Không thêm tag vào VPC endpoint.
-+ Click Create endpoint, click x sau khi nhận được thông báo tạo thành công.
-
-![endpoint](/images/5-Workshop/5.3-S3-vpc/complete.png)
+> **Vị trí ảnh chụp màn hình:** Bổ sung ảnh chụp danh sách AWS Systems Manager Parameter Store tại ap-southeast-1 hiển thị tên các tham số SecureString dưới /project-v/prod/*. Không bấm Show decrypted value trước khi chụp màn hình.

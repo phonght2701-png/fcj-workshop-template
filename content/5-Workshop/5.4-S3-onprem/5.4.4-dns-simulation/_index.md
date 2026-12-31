@@ -1,111 +1,36 @@
 ---
-title : "On-premises DNS Simulation"
-date : 2024-01-01
-weight : 4
-chapter : false
-pre : " <b> 5.4.4 </b> "
+title: "Optional Public Launch and OIDC CD"
+date: 2026-12-30
+weight: 4
+chapter: false
+pre: " <b> 5.4.4 </b> "
 ---
 
-AWS PrivateLink endpoints have a fixed IP address in each Availability Zone where they are deployed, for the life of the endpoint (until it is deleted). These IP addresses are attached to Elastic Network Interfaces (ENIs). AWS recommends using DNS to resolve the IP addresses for endpoints so that downstream applications use the latest IP addresses when ENIs are added to new AZs, or deleted over time.
+For workshops and short demos, the default **sslip.io** setup keeps things quick and easy to tear down. When you are ready to promote the exact same codebase into a public beta, three opt-in Terraform toggles plus **GitHub Actions OIDC** handle the upgrade without changing a line of application code.
 
-In this section, you will create a forwarding rule to send DNS resolution requests from a simulated on-premises environment to a Route 53 Private Hosted Zone. This section leverages the infrastructure deployed by CloudFormation in the Prepare the environment section.
+#### Enable Static Elastic IP and Custom Domain
 
-#### Create DNS Alias Records for the Interface endpoint
-1. Navigate to the [Route 53 management console](https://us-east-1.console.aws.amazon.com/route53/v2/hostedzones?region=us-east-1#) (Hosted Zones section).  The CloudFormation template you deployed in the Prepare the environment section created this Private Hosted Zone. Click on the name of the Private Hosted Zone, s3.us-east-1.amazonaws.com:
+1. In **infra/terraform.tfvars**, enable **enable_elastic_ip** and point **custom_domain** at your own hostname:
 
-![hosted zone](/images/5-Workshop/5.4-S3-onprem/hosted-zone.png)
+```hcl
+enable_elastic_ip = true
+custom_domain     = "app.example.com"
+```
 
-2. Create a new record in the Private Hosted Zone:
+2. Run **terraform apply** so Terraform allocates a persistent Elastic IP and attaches it to the EC2 instance.
+3. Create a DNS A record pointing your domain to that Elastic IP. Using Cloudflare Free DNS keeps DNS at $0.00/month compared to $0.50/month for an Amazon Route 53 Hosted Zone. Once DNS propagates, Caddy detects **custom_domain** automatically and provisions a Let's Encrypt TLS certificate for it.
 
-![Create record](/images/5-Workshop/5.4-S3-onprem/create-record1.png)
+#### Enable Production Database Safeguards
 
-+ Record name and record type keep default options
-+ Alias Button: Click to enable
-+ Route traffic to: Alias to VPC Endpoint
-+ Region: US East (N. Virginia) [us-east-1]
-+ Choose endpoint: Paste the Regional VPC Endpoint DNS name from your text editor (you saved when doing section 4.3)
-
-![record1](/images/5-Workshop/5.4-S3-onprem/record1.png)
-
-3. Click Add another record, and add a second record using the following values. Click Create records when finished to create both records.
-+ Record name: *.
-+ Record type: keep default value (type A)
-+ Alias Button: Click to enable
-+ Route traffic to: Alias to VPC Endpoint
-+ Region: US East (N. Virginia) [us-east-1]
-+ Choose endpoint: Paste the Regional VPC Endpoint DNS name from your text editor
-
-![record 2](/images/5-Workshop/5.4-S3-onprem/record2.png)
-
-The new records appear in the Route 53 console:
-
-![result](/images/5-Workshop/5.4-S3-onprem/result.png)
-
-#### Create a Resolver Forwarding Rule
-
-Route 53 Resolver Forwarding Rules allow you to forward DNS queries from your VPC to other sources for name resolution. Outside of a workshop environment, you might use this feature to forward DNS queries from your VPC to DNS servers running on-premises. In this section, you will simulate an on-premises conditional forwarder by creating a forwarding rule that forwards DNS queries for Amazon S3 to a Private Hosted Zone running in "VPC Cloud" in-order to resolve the PrivateLink interface endpoint regional DNS name.
-
-1. From the Route 53 management console, click **Inbound endpoints** on the left side bar
-2. In the Inbound endpoints console, click the ID of the inbound endpoint
-
-![Inbound endpoint](/images/5-Workshop/5.4-S3-onprem/route53-1.png)
-
-3. Copy the two IP addresses listed to your text editor
-
-![Ip addresses](/images/5-Workshop/5.4-S3-onprem/route53-2.png)
-
-4. From the Route 53 menu, choose **Resolver** > **Rules**, and click **Create rule**:
-
-![Ip addresses](/images/5-Workshop/5.4-S3-onprem/route53-3.png)
-
-5. In the Create rule console:
-+ Name: myS3Rule
-+ Rule type: Forward
-+ Domain name: s3.us-east-1.amazonaws.com
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/route53-4.png)
-
-+ VPC: VPC On-prem
-+ Outbound endpoint: VPCOnpremOutboundEndpoint
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/route53-5.png)
-
-+ Target IP Addresses: Enter both IP addresses from your text editor (inbound endpoint addresses) and then click Submit
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/route53-6.png)
-You have successfully created resolver forwarding rule. 
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/route53-7.png)
-
-#### Test the on-premises DNS Simulation
-
-1. Connect to **Test-Interface-Endpoint EC2 instance** with **Session manager**
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/test1.png)
-
-2. Test DNS resolution. The dig command will return the IP addresses assigned to the VPC Interface endpoint running in VPC Cloud (your IP's will be different): dig +short s3.us-east-1.amazonaws.com 
+1. Set **production_mode** to **true** in **infra/terraform.tfvars** and run **terraform apply**. That single toggle turns on 7-day automated Amazon RDS backups, creates a final snapshot (**project-v-db-final-snapshot**) on teardown, and enables RDS deletion protection.
 
 {{% notice note %}}
-The IP addresses returned are the VPC endpoint IP addresses, NOT the Resolver IP addresses you pasted from your text editor. The IP addresses of the Resolver endpoint and the VPC endpoint look similar because they are all from the VPC Cloud CIDR block.
+Keep two operational gotchas in mind when using public-launch toggles. First, if **production_mode** is enabled, RDS deletion protection will block **terraform destroy** until you set **production_mode** back to false and run **terraform apply**. Second, stopping EC2 while leaving an Elastic IP unattached still incurs AWS's public IPv4 fee of $0.005/hour (roughly $3.65/month).
 {{% /notice %}}
 
-![create rule](/images/5-Workshop/5.4-S3-onprem/dig.png)
+#### Automate Zero-SSH Releases with GitHub Actions OIDC
 
+1. Enable the GitHub OIDC deployment role toggle in Terraform so AWS trusts your GitHub repository directly — no static AWS access keys ever sit inside GitHub Secrets.
+2. When you push a new release tag that publishes updated **project-v-api** and **project-v-web** images to GHCR, the **deploy-aws.yml** workflow assumes the federated IAM role and sends an **SSM Run Command** to execute **/opt/project-v/sync-and-up.sh** on the EC2 host.
 
-3. Navigate to the VPC menu (Endpoints section), select the S3 Interface endpoint. Click the Subnets tab and verify that the IP addresses returned by Dig match the VPC endpoint:
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/subnet.png)
-
-4. Return to your shell and use the AWS CLI to test listing your S3 buckets:
-
-```
-aws s3 ls --endpoint-url https://s3.us-east-1.amazonaws.com
-```
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/endpoint.png)
-
-5. Terminate your Session Manager session:
-
-![create rule](/images/5-Workshop/5.4-S3-onprem/terminal.png)
-
-In this section you created an Interface endpoint for Amazon S3. This endpoint can be reached from on-premises through Site-to-Site VPN or AWS Direct Connect. Route 53 Resolver outbound endpoints simulated forwarding DNS requests from on-premises to a Private Hosted Zone running the cloud. Route 53 inbound Endpoints recieved the resolution request and returned a response containing the IP addresses of the VPC interface endpoint. Using DNS to resolve the endpoint IP addresses provides high availability in-case of an Availability Zone outage.
+In this section, you verified public HTTPS access through Caddy, checked live containers and runtime secrets over SSM Session Manager with port 22 closed, confirmed 7-day centralized logging in Amazon CloudWatch Logs, and walked through the opt-in Terraform toggles and OIDC workflow that move this demo stack into a domain-backed public launch.

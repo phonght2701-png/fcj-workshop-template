@@ -1,18 +1,16 @@
 ---
-title : "Access S3 from VPC"
-date : 2024-01-01
-weight : 3
-chapter : false
-pre : " <b> 5.3. </b> "
+title: "Configure Secrets and Provision Infrastructure"
+date: 2026-12-30
+weight: 3
+chapter: false
+pre: " <b> 5.3. </b> "
 ---
 
-#### Using Gateway endpoint
+#### Zero-Touch Secrets and Terraform Provisioning
 
-In this section, you will create **a Gateway eendpoint** to access **Amazon S3** from **an EC2 instance**. **The Gateway endpoint** will allow upload an object to S3 buckets without using **the Public Internet**. To create an endpoint, you must specify the VPC in which you want to create the endpoint, and the service (in this case, S3) to which you want to establish the connection.
-
-![overview](/images/5-Workshop/5.3-S3-vpc/diagram2.png)
+Deploying Project V in **Asia Pacific Singapore (ap-southeast-1)** splits cleanly into two steps. First, you push encrypted runtime secrets into **AWS Systems Manager Parameter Store** so no plaintext .env files ever touch Git. Second, you run **Terraform** inside the **infra** directory to spin up the full compute, database, storage, IAM, and logging stack repeatably.
 
 #### Content
 
-- [Create gateway endpoint](3.1-create-gwe/)
-- [Test gateway endpoint](3.2-test-gwe/)
+- [Seed Secrets into SSM Parameter Store](5.3.1-create-gwe/)
+- [Provision AWS Infrastructure with Terraform](5.3.2-test-gwe/)

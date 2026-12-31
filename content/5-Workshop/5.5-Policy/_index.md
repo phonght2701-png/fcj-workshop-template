@@ -1,99 +1,69 @@
 ---
-title : "VPC Endpoint Policies"
-date : 2024-01-01
-weight : 5
-chapter : false
-pre : " <b> 5.5. </b> "
+title: "Security and Least-Privilege Policy Review"
+date: 2026-12-30
+weight: 5
+chapter: false
+pre: " <b> 5.5. </b> "
 ---
 
-When you create an interface or gateway endpoint, you can attach an endpoint policy to it that controls access to the service to which you are connecting. A VPC endpoint policy is an IAM resource policy that you attach to an endpoint. If you do not attach a policy when you create an endpoint, AWS attaches a default policy for you that allows full access to the service through the endpoint.
+Project V keeps runtime credentials and network boundaries locked down without placing static AWS access keys on the server or opening SSH port 22. Instead of relying on broad account permissions, the EC2 host authenticates through temporary instance-profile credentials, talks to PostgreSQL strictly inside the VPC, and refuses unauthenticated metadata requests.
 
-You can create a policy that restricts access to specific S3 buckets only. This is useful if you only want certain S3 Buckets to be accessible through the endpoint.
+In this section, you will audit the keyless EC2 instance profile (**ProjectV-EC2-Role**), confirm security-group chaining between EC2 and Amazon RDS, and verify host metadata hardening.
 
-In this section you will create a VPC endpoint policy that restricts access to the S3 bucket specified in the VPC endpoint policy.
+#### Audit the Keyless EC2 Instance Profile
 
-![endpoint diagram](/images/5-Workshop/5.5-Policy/s3-bucket-policy.png)
+1. Open the **AWS IAM** console, choose **Roles** from the left menu, and open **ProjectV-EC2-Role** (attached to the EC2 host through its instance profile).
+2. Review the attached policies and confirm every permission stays scoped to Project V resources rather than account-wide wildcards:
++ **Systems Manager Parameter Store** read access stays restricted to the /project-v/prod/* path. Because Parameter Store encrypts those SecureString values at rest with the AWS-managed KMS key (**alias/aws/ssm**), the role does not require a separate custom KMS key policy.
++ **Amazon S3 Knowledge Vault** permissions scope object actions strictly to your Knowledge Vault bucket ARN, backed by **BucketOwnerEnforced** ownership, **AES256** server-side encryption, and all public access blocked.
++ **Amazon CloudWatch Logs** write permissions stay limited to log streams inside the **/project-v/prod** log group.
++ **AmazonSSMManagedInstanceCore** is attached so Session Manager and Run Command work without SSH keys or bastion hosts.
+3. The snippet below illustrates this least-privilege resource scoping pattern for SSM Parameter Store and the S3 Knowledge Vault bucket (shown as a conceptual pattern rather than a verbatim copy of infra/iam.tf):
 
-#### Connect to an EC2 instance and verify connectivity to S3
-
-1. Start a new AWS Session Manager session on the instance named Test-Gateway-Endpoint. From the session, verify that you can list the contents of the bucket you created in Part 1: Access S3 from VPC:
-
-```
-aws s3 ls s3://\<your-bucket-name\>
-```
-![test](/images/5-Workshop/5.5-Policy/test1.png)
-
-The bucket contents include the two 1 GB files uploaded in earlier.
-
-2. Create a new S3 bucket; follow the naming pattern you used in Part 1, but add a '-2' to the name. Leave other fields as default and click create
-
-![create bucket](/images/5-Workshop/5.5-Policy/create-bucket.png)
-
-Successfully create bucket
-
-![Success](/images/5-Workshop/5.5-Policy/create-bucket-success.png)
-
-3. Navigate to: Services > VPC > Endpoints, then select the Gateway VPC endpoint you created earlier. Click the Policy tab. Click Edit policy.
-
-![policy](/images/5-Workshop/5.5-Policy/policy1.png)
-
-The default policy allows access to all S3 Buckets through the VPC endpoint.
-
-4. In Edit Policy console, copy & Paste the following policy, then replace yourbucketname-2 with your 2nd bucket name. This policy will allow access through the VPC endpoint to your new bucket, but not any other bucket in Amazon S3. Click Save to apply the policy.
-
-```
+```json
 {
-  "Id": "Policy1631305502445",
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "Stmt1631305501021",
-      "Action": "s3:*",
       "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+      ],
+      "Resource": "arn:aws:ssm:ap-southeast-1:<account-id>:parameter/project-v/prod/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
       "Resource": [
-      				"arn:aws:s3:::yourbucketname-2",
-       				"arn:aws:s3:::yourbucketname-2/*"
-       ],
-      "Principal": "*"
+        "arn:aws:s3:::<your-knowledge-vault-bucket>",
+        "arn:aws:s3:::<your-knowledge-vault-bucket>/*"
+      ]
     }
   ]
 }
 ```
 
-![custom policy](/images/5-Workshop/5.5-Policy/policy2.png)
+4. Notice how encryption stays separated across two layers: **SSM Parameter Store** protects infrastructure secrets at rest in AWS, while the backend's **LOCAL_KMS_KEY** performs application-level wrapping for user-supplied BYOK LLM API keys stored inside PostgreSQL.
 
-Successfully customize policy
+#### Verify Network and Host Hardening
 
-![success](/static/images/5-Workshop/5.5-Policy/success.png)
+1. Open the **Amazon EC2** console in **ap-southeast-1** and inspect the inbound rules on **project-v-ec2-sg**:
++ Confirm only HTTP (**TCP 80**), HTTPS (**TCP 443**), and HTTP/3 QUIC (**UDP 443**) are open to the public internet.
++ Confirm SSH (**TCP 22**) is completely absent.
+2. Inspect **project-v-rds-sg** and the Amazon RDS instance details:
++ Confirm inbound PostgreSQL (**TCP 5432**) accepts traffic strictly from the **project-v-ec2-sg** security group ID instead of an open CIDR range.
++ Confirm **Publicly accessible** is set to **No** (publicly_accessible = false).
+3. Check the EC2 instance metadata settings in the console (or test from SSM Session Manager) to confirm **IMDSv2** is enforced so tokenless metadata requests are rejected.
 
-5. From your session on the Test-Gateway-Endpoint instance, test access to the S3 bucket you created in Part 1: Access S3 from VPC
-```
-aws s3 ls s3://<yourbucketname>
-```
+> **Screenshot Placeholder:** Add screenshots of the ProjectV-EC2-Role permissions summary in IAM and the inbound rules for project-v-ec2-sg and project-v-rds-sg in the EC2 console.
 
-This command will return an error because access to this bucket is not permitted by your new VPC endpoint policy:
+#### Section Summary
 
-![error](/static/images/5-Workshop/5.5-Policy/error.png)
-
-6. Return to your home directory on your EC2 instance ` cd~ `
-
-+ Create a file ```fallocate -l 1G test-bucket2.xyz ```
-+ Copy file to 2nd bucket ```aws s3 cp test-bucket2.xyz s3://<your-2nd-bucket-name>```
-
-![success](/static/images/5-Workshop/5.5-Policy/test2.png)
-
-This operation succeeds because it is permitted by the VPC endpoint policy.
-
-![success](/static/images/5-Workshop/5.5-Policy/test2-success.png)
-
-+ Then we test access to the first bucket by copy the file to 1st bucket `aws s3 cp test-bucket2.xyz s3://<your-1st-bucket-name>`
-
-![fail](/static/images/5-Workshop/5.5-Policy/test2-fail.png)
-
-This command will return an error because access to this bucket is not permitted by your new VPC endpoint policy.
-
-#### Part 3 Summary:
-
-In this section, you created a VPC endpoint policy for Amazon S3, and used the AWS CLI to test the policy. AWS CLI actions targeted to your original S3 bucket failed because you applied a policy that only allowed access to the second bucket you created. AWS CLI actions targeted for your second bucket succeeded because the policy allowed them. These policies can be useful in situations where you need to control access to resources through VPC endpoints.
-
-
+By auditing **ProjectV-EC2-Role**, you confirmed that the EC2 host accesses only its own SSM parameter path, Knowledge Vault bucket, and CloudWatch log group using short-lived credentials. Security-group chaining keeps Amazon RDS reachable only from the application instance, while enforced **IMDSv2** and a closed TCP port 22 shrink the public attack surface. In Section 5.6, we will tear down the stack cleanly to return idle spend to $0.00/month.

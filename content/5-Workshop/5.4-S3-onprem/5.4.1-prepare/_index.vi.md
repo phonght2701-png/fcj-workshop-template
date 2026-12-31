@@ -1,58 +1,27 @@
 ---
-title : "Chuẩn bị tài nguyên"
-date : 2024-01-01
-weight : 1
-chapter : false
-pre : " <b> 5.4.1 </b> "
+title: "Kiểm tra Ứng dụng HTTPS Trực tiếp"
+date: 2026-12-30
+weight: 1
+chapter: false
+pre: " <b> 5.4.1 </b> "
 ---
 
-Để chuẩn bị cho phần này của workshop, bạn sẽ cần phải:
-+ Triển khai CloudFormation stack
-+ Sửa đổi bảng định tuyến VPC.
+Ngay sau khi **terraform apply** kết thúc, EC2 cloud-init sẽ chạy nền **sync-and-up.sh** để đưa toàn bộ ứng dụng lên mạng:
 
-Các thành phần này hoạt động cùng nhau để mô phỏng DNS forwarding và name resolution.
++ Kéo các ảnh dựng sẵn **project-v-web** và **project-v-api** từ GitHub Container Registry (GHCR).
++ Chạy các bản SQL migration 001 đến 004 trên Amazon RDS nội bộ thông qua **project_v_migrate**.
++ Khởi chạy **Caddy** để tự động xin chứng chỉ TLS Let's Encrypt cho địa chỉ công khai của bạn.
 
-#### Triển khai CloudFormation stack
+#### Mở điểm truy cập HTTPS
 
-Mẫu CloudFormation sẽ tạo các dịch vụ bổ sung để hỗ trợ mô phỏng môi trường truyền thống:
-+ Một Route 53 Private Hosted Zone lưu trữ các bản ghi Bí danh (Alias records) cho điểm cuối PrivateLink S3
-+ Một Route 53 Inbound Resolver endpoint cho phép "VPC Cloud" giải quyết các yêu cầu resolve DNS gửi đến Private Hosted Zone
-+ Một Route 53 Outbound Resolver endpoint cho phép "VPC On-prem" chuyển tiếp các yêu cầu DNS cho S3 sang "VPC Cloud"
+1. Lấy giá trị **app_url** đã in ra ở cuối Phần 5.3.2. Ở chế độ demo mặc định, Caddy phục vụ Project V qua một tên miền HTTPS dạng **sslip.io** gắn theo địa chỉ IP.
+2. Mở địa chỉ đó trên trình duyệt và kiểm tra biểu tượng ổ khóa trên thanh địa chỉ. Bạn sẽ thấy chứng chỉ Let's Encrypt hợp lệ kèm giao thức HTTP/3 (QUIC) hoạt động trên cổng UDP 443.
+3. Nếu trình duyệt báo từ chối kết nối hoặc chưa hoàn tất bắt tay TLS ở lần mở đầu tiên, hãy đợi thêm 1 đến 2 phút để cloud-init và Caddy khởi động xong rồi tải lại trang.
 
-![route 53 diagram](/images/5-Workshop/5.4-S3-onprem/route53.png)
+#### Kiểm thử nhanh các luồng cốt lõi của ứng dụng
 
-1. Click link sau để mở [AWS CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?templateURL=https://s3.amazonaws.com/reinvent-endpoints-builders-session/R53CF.yaml&stackName=PLOnpremSetup). Mẫu yêu cầu sẽ được tải sẵn vào menu. Chấp nhận tất cả mặc định và nhấp vào Tạo stack.
+1. Xác nhận giao diện React Chat Arena tải lên trọn vẹn từ **project-v-web** mà không có lỗi console hay thiếu tài nguyên tĩnh.
+2. Kiểm tra các tuyến API health và xác thực từ backend phản hồi bình thường qua reverse proxy của Caddy trỏ vào **project-v-api**.
+3. Nếu muốn kiểm chứng trọn chu trình, hãy đăng nhập và gửi thử một câu lệnh tới **Gemini**, **Groq** hoặc **OpenRouter** bằng khóa BYOK của riêng bạn, hoặc tải thử một tài liệu nhỏ vào **Knowledge Vault** để xác nhận chỉ mục Amazon RDS pgvector và lưu trữ Amazon S3 riêng tư phối hợp đúng.
 
-![Create stack](/images/5-Workshop/5.4-S3-onprem/create-stack.png)
-
-![Button](/images/5-Workshop/5.4-S3-onprem/create-stack-button.png)
-
-Có thể mất vài phút để triển khai stack hoàn tất. Bạn có thể tiếp tục với bước tiếp theo mà không cần đợi quá trình triển khai kết thúc.
-
-####  Cập nhật bảng định tuyến private on-premise 
-
-Workshop này sử dụng StrongSwan VPN chạy trên EC2 instance để mô phỏng khả năng kết nối giữa trung tâm dữ liệu truyền thống và môi trường cloud AWS. Hầu hết các thành phần bắt buộc đều được cung cấp trước khi bạn bắt đầu. Để hoàn tất cấu hình VPN, bạn sẽ sửa đổi bảng định tuyến "VPC on-prem" để hướng lưu lượng đến cloud đi qua StrongSwan VPN instance.
-
-1. Mở Amazon EC2 console 
-
-2. Chọn instance tên infra-vpngw-test. Từ Details tab, copy Instance ID và paste vào text editor của bạn để sử dụng ở những bước tiếp theo
-
-![ec2 id](/images/5-Workshop/5.4-S3-onprem/ec2-onprem-id.png)
-
-3. Đi đến VPC menu bằng cách gõ "VPC" vào Search box
-
-4. Click vào Route Tables, chọn RT Private On-prem route table, chọn Routes tab, và click Edit Routes.
-
-![rt](/images/5-Workshop/5.4-S3-onprem/rt.png)
-
-5. Click Add route.
-+ Destination: CIDR block của Cloud VPC
-+ Target: ID của infra-vpngw-test instance (bạn đã lưu lại ở bước trên)
-
-![add route](/images/5-Workshop/5.4-S3-onprem/add-route.png)
-
-6. Click Save changes
-
-
-
-
+> **Vị trí ảnh chụp màn hình:** Bổ sung ảnh chụp trình duyệt đang mở ứng dụng Project V qua HTTPS, hiển thị rõ biểu tượng ổ khóa TLS hợp lệ và địa chỉ sslip.io trên thanh URL.

@@ -1,57 +1,27 @@
 ---
-title : "Prepare the environment"
-date : 2024-01-01
-weight : 1
-chapter : false
-pre : " <b> 5.4.1 </b> "
+title: "Verify Live HTTPS Application"
+date: 2026-12-30
+weight: 1
+chapter: false
+pre: " <b> 5.4.1 </b> "
 ---
 
-To prepare for this part of the workshop you will need to:
-+ Deploying a CloudFormation stack 
-+ Modifying a VPC route table. 
+Right after **terraform apply** finishes, EC2 cloud-init kicks off **sync-and-up.sh** in the background to bring the whole stack online:
 
-These components work together to simulate on-premises DNS forwarding and name resolution.
++ Pulls the pre-built **project-v-web** and **project-v-api** images from GitHub Container Registry (GHCR).
++ Runs SQL migrations 001 through 004 against private Amazon RDS via **project_v_migrate**.
++ Starts **Caddy**, which automatically requests a Let's Encrypt TLS certificate for your public address.
 
-#### Deploy the CloudFormation stack
+#### Open the HTTPS Endpoint
 
-The CloudFormation template will create additional services to support an on-premises simulation:
-+ One Route 53 Private Hosted Zone that hosts Alias records for the PrivateLink S3 endpoint
-+ One Route 53 Inbound Resolver endpoint that enables "VPC Cloud" to resolve inbound DNS resolution requests to the Private Hosted Zone
-+ One Route 53 Outbound Resolver endpoint that enables "VPC On-prem" to forward DNS requests for S3 to "VPC Cloud"
+1. Grab the **app_url** output printed at the end of Section 5.3.2. In default demo mode, Caddy serves Project V over a dashed-IP **sslip.io** HTTPS domain.
+2. Open that URL in your browser and check the address bar padlock. You should see a valid Let's Encrypt certificate with HTTP/3 (QUIC) active over UDP port 443.
+3. If your browser reports a refused connection or a pending TLS handshake on the first try, wait 1 to 2 minutes for cloud-init and Caddy to finish starting up, then refresh the page.
 
-![route 53 diagram](/images/5-Workshop/5.4-S3-onprem/route53.png)
+#### Smoke-Test Core Application Flows
 
-1. Click the following link to open the [AWS CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?templateURL=https://s3.amazonaws.com/reinvent-endpoints-builders-session/R53CF.yaml&stackName=PLOnpremSetup). The required template will be pre-loaded into the menu. Accept all default and click Create stack.
+1. Confirm the React Chat Arena loads cleanly from **project-v-web** with no console or asset errors.
+2. Check that backend API health and authentication routes respond normally through Caddy's reverse proxy to **project-v-api**.
+3. If you want an end-to-end check, sign in and send a test prompt across **Gemini**, **Groq**, or **OpenRouter** using your own BYOK key, or upload a small document to the **Knowledge Vault** to confirm Amazon RDS pgvector indexing and private Amazon S3 storage work together.
 
-![Create stack](/images/5-Workshop/5.4-S3-onprem/create-stack.png)
-
-![Button](/images/5-Workshop/5.4-S3-onprem/create-stack-button.png)
-
-It may take a few minutes for stack deployment to complete. You can continue with the next step without waiting for the deployemnt to finish.
-
-#### Update on-premise private route table
-
-This workshop uses a strongSwan VPN running on an EC2 instance to simulate connectivty between an on-premises datacenter and the AWS cloud. Most of the required components are provisioned before your start. To finalize the VPN configuration, you will modify the "VPC On-prem" routing table to direct traffic destined for the cloud to the strongSwan VPN instance.
-
-1. Open the Amazon EC2 console 
-
-2. Select the instance named infra-vpngw-test. From the Details tab, copy the Instance ID and paste this into your text editor
-
-![ec2 id](/images/5-Workshop/5.4-S3-onprem/ec2-onprem-id.png)
-
-3. Navigate to the VPC menu by using the Search box at the top of the browser window.
-
-4. Click on Route Tables, select the RT Private On-prem route table, select the Routes tab, and click Edit Routes.
-
-![rt](/images/5-Workshop/5.4-S3-onprem/rt.png)
-
-5. Click Add route.
-+ Destination: your Cloud VPC cidr range
-+ Target: ID of your infra-vpngw-test instance (you saved in your editor at step 1)
-
-![add route](/images/5-Workshop/5.4-S3-onprem/add-route.png)
-
-6. Click Save changes
-
-
-
+> **Screenshot Placeholder:** Add a browser screenshot of the live Project V application over HTTPS showing the valid TLS padlock and the sslip.io URL in the address bar.

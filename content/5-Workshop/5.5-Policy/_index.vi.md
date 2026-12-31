@@ -1,95 +1,69 @@
 ---
-title : "VPC Endpoint Policies"
-date : 2024-01-01
-weight : 5
-chapter : false
-pre : " <b> 5.5 </b> "
+title: "Rà soát Bảo mật và Chính sách Least-Privilege"
+date: 2026-12-30
+weight: 5
+chapter: false
+pre: " <b> 5.5. </b> "
 ---
 
-Khi bạn tạo một Interface Endpoint  hoặc cổng, bạn có thể đính kèm một chính sách điểm cuối để kiểm soát quyền truy cập vào dịch vụ mà bạn đang kết nối. Chính sách VPC Endpoint là chính sách tài nguyên IAM mà bạn đính kèm vào điểm cuối. Nếu bạn không đính kèm chính sách khi tạo điểm cuối, thì AWS sẽ đính kèm chính sách mặc định cho bạn để cho phép toàn quyền truy cập vào dịch vụ thông qua điểm cuối.
+Project V giữ chặt thông tin xác thực lúc chạy và các ranh giới mạng mà không lưu khóa truy cập AWS tĩnh trên máy chủ hay mở cổng SSH 22. Thay vì cấp quyền rộng toàn tài khoản, máy chủ Amazon EC2 xác thực bằng chứng chỉ tạm thời từ instance profile, kết nối PostgreSQL hoàn toàn nội bộ trong VPC và từ chối mọi yêu cầu đọc metadata không có token.
 
-Bạn có thể tạo chính sách chỉ hạn chế quyền truy cập vào các S3 bucket cụ thể. Điều này hữu ích nếu bạn chỉ muốn một số Bộ chứa S3 nhất định có thể truy cập được thông qua điểm cuối.
+Trong phần này, bạn sẽ rà soát EC2 instance profile không khóa tĩnh (**ProjectV-EC2-Role**), kiểm tra cơ chế nối chuỗi Security Group giữa EC2 và Amazon RDS, đồng thời xác nhận cấu hình gia cố metadata trên máy chủ.
 
-Trong phần này, bạn sẽ tạo chính sách VPC Endpoint hạn chế quyền truy cập vào S3 bucket được chỉ định trong chính sách VPC Endpoint.
+#### Rà soát EC2 Instance Profile không khóa tĩnh
 
-![endpoint diagram](/images/5-Workshop/5.5-Policy/s3-bucket-policy.png)
+1. Mở bảng điều khiển **AWS IAM**, chọn **Roles** ở menu bên trái và mở **ProjectV-EC2-Role** (được gắn vào máy chủ EC2 qua instance profile).
+2. Xem lại các policy đang gắn và xác nhận từng quyền đều bị giới hạn trong phạm vi tài nguyên của Project V thay vì dùng ký tự đại diện toàn tài khoản:
++ Quyền đọc **Systems Manager Parameter Store** chỉ giới hạn trong đường dẫn /project-v/prod/*. Vì Parameter Store mã hóa các tham số SecureString này khi lưu trữ bằng khóa KMS do AWS quản lý (**alias/aws/ssm**), role không cần thêm policy KMS tùy chỉnh riêng.
++ Quyền trên **Amazon S3 Knowledge Vault** giới hạn các thao tác đối tượng vào đúng ARN của bucket Knowledge Vault, đi kèm quyền sở hữu **BucketOwnerEnforced**, mã hóa phía máy chủ **AES256** và chặn toàn bộ truy cập công khai.
++ Quyền ghi **Amazon CloudWatch Logs** chỉ giới hạn trong các log stream thuộc log group **/project-v/prod**.
++ Policy do AWS quản lý **AmazonSSMManagedInstanceCore** được gắn sẵn để Session Manager và Run Command hoạt động không cần SSH key hay bastion host.
+3. Đoạn JSON dưới đây minh họa mẫu giới hạn phạm vi tài nguyên theo nguyên tắc least-privilege cho SSM Parameter Store và bucket S3 Knowledge Vault (đây là mẫu minh họa khái niệm, không phải bản sao nguyên văn của infra/iam.tf):
 
-#### Kết nối tới EC2 và xác minh kết nối tới S3. 
-
-1. Bắt đầu một phiên AWS Session Manager mới trên máy chủ có tên là Test-Gateway-Endpoint. Từ phiên này, xác minh rằng bạn có thể liệt kê nội dung của bucket mà bạn đã tạo trong Phần 1: Truy cập S3 từ VPC.
-
-```
-aws s3 ls s3://<your-bucket-name>
-```
-![test](/images/5-Workshop/5.5-Policy/test1.png)
-
-Nội dung của bucket bao gồm hai tệp có dung lượng 1GB đã được tải lên trước đó.
-
-2. Tạo một bucket S3 mới; tuân thủ mẫu đặt tên mà bạn đã sử dụng trong Phần 1, nhưng thêm '-2' vào tên. Để các trường khác là mặc định và nhấp vào **Create**.
-
-![create bucket](/images/5-Workshop/5.5-Policy/create-bucket.png)
-
-3. Tạo bucket thành công.
-
-![Success](/images/5-Workshop/5.5-Policy/create-bucket-success.png)
-
-Policy mặc định cho phép truy cập vào tất cả các S3 Buckets thông qua VPC endpoint.
-
-4. Trong giao diện **Edit Policy**, sao chép và dán theo policy sau, thay thế yourbucketname-2 với tên bucket thứ hai của bạn. Policy này sẽ cho phép truy cập đến bucket mới thông qua VPC endpoint, nhưng không cho phép truy cập đến các bucket còn lại. Chọn **Save** để kích hoạt policy.
-
-
-```
+```json
 {
-  "Id": "Policy1631305502445",
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "Stmt1631305501021",
-      "Action": "s3:*",
       "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+      ],
+      "Resource": "arn:aws:ssm:ap-southeast-1:<account-id>:parameter/project-v/prod/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
       "Resource": [
-      				"arn:aws:s3:::yourbucketname-2",
-       				"arn:aws:s3:::yourbucketname-2/*"
-       ],
-      "Principal": "*"
+        "arn:aws:s3:::<your-knowledge-vault-bucket>",
+        "arn:aws:s3:::<your-knowledge-vault-bucket>/*"
+      ]
     }
   ]
 }
 ```
 
-![custom policy](/images/5-Workshop/5.5-Policy/policy2.png)
+4. Lưu ý cách mã hóa được tách rõ thành hai lớp: **SSM Parameter Store** bảo vệ secrets hạ tầng khi lưu trữ trên AWS, trong khi **LOCAL_KMS_KEY** của backend đảm nhiệm bọc khóa ở tầng ứng dụng cho các khóa LLM API (BYOK) của người dùng lưu trong PostgreSQL.
 
-Cấu hình policy thành công.
+#### Kiểm tra Gia cố Mạng và Máy chủ
 
-![success](/images/5-Workshop/5.5-Policy/success.png)
+1. Mở bảng điều khiển **Amazon EC2** tại **ap-southeast-1** và kiểm tra các quy tắc chiều vào (inbound rules) trên **project-v-ec2-sg**:
++ Xác nhận chỉ mở HTTP (**TCP 80**), HTTPS (**TCP 443**) và HTTP/3 QUIC (**UDP 443**) ra internet công khai.
++ Xác nhận hoàn toàn không có quy tắc nào mở SSH (**TCP 22**).
+2. Kiểm tra **project-v-rds-sg** cùng trang chi tiết của Amazon RDS instance:
++ Xác nhận lưu lượng PostgreSQL chiều vào (**TCP 5432**) chỉ chấp nhận kết nối từ đúng mã Security Group **project-v-ec2-sg** thay vì dải CIDR mở.
++ Xác nhận mục **Publicly accessible** hiển thị **No** (publicly_accessible = false).
+3. Kiểm tra cấu hình metadata trên EC2 instance trong console (hoặc kiểm thử từ SSM Session Manager) để chắc chắn **IMDSv2** được bắt buộc, từ chối mọi yêu cầu metadata không kèm token.
 
-5. Từ session của bạn trên Test-Gateway-Endpoint instance, kiểm tra truy cập đến S3 bucket bạn tạo ở bước đầu
+> **Vị trí ảnh chụp màn hình:** Bổ sung ảnh chụp bảng tóm tắt quyền của ProjectV-EC2-Role trong IAM cùng các quy tắc inbound của project-v-ec2-sg và project-v-rds-sg trong EC2 console.
 
-```
-aws s3 ls s3://<yourbucketname>
-```
+#### Tóm tắt phần
 
-Câu lệnh trả về lỗi bởi vì truy cập vào S3 bucket không có quyền trong VPC endpoint policy.
-
-![error](/images/5-Workshop/5.5-Policy/error.png)
-
-6. Trở lại home directory của bạn trên EC2 instance ```cd~```
-
-+ Tạo file ```fallocate -l 1G test-bucket2.xyz ```
-+ Sao chép file lên bucket thứ  2 ```aws s3 cp test-bucket2.xyz s3://<your-2nd-bucket-name>```
-
-![success](/images/5-Workshop/5.5-Policy/test2.png)
-
-Thao tác này được cho phép bởi VPC endpoint policy.
-
-![success](/images/5-Workshop/5.5-Policy/test2-success.png)
-
-Sau đó chúng ta kiểm tra truy cập vào S3 bucket đầu tiên
-
- ```aws s3 cp test-bucket2.xyz s3://<your-1st-bucket-name>```
-
- ![fail](/images/5-Workshop/5.5-Policy/test2-fail.png)
-
- Câu lệnh xảy ra lỗi bởi vì bucket không có quyền truy cập bởi VPC endpoint policy.
-
-Trong phần này, bạn đã tạo chính sách VPC Endpoint cho Amazon S3 và sử dụng AWS CLI để kiểm tra chính sách. Các hoạt động AWS CLI liên quan đến bucket S3 ban đầu của bạn thất bại vì bạn áp dụng một chính sách chỉ cho phép truy cập đến bucket thứ hai mà bạn đã tạo. Các hoạt động AWS CLI nhắm vào bucket thứ hai của bạn thành công vì chính sách cho phép chúng. Những chính sách này có thể hữu ích trong các tình huống khi bạn cần kiểm soát quyền truy cập vào tài nguyên thông qua VPC Endpoint.
+Qua việc rà soát **ProjectV-EC2-Role**, bạn đã xác nhận máy chủ EC2 chỉ truy cập đúng đường dẫn tham số SSM, bucket Knowledge Vault và CloudWatch log group của riêng mình bằng thông tin xác thực ngắn hạn. Cơ chế nối chuỗi Security Group giữ Amazon RDS chỉ nhận kết nối từ máy chủ ứng dụng, trong khi bắt buộc **IMDSv2** và đóng cổng TCP 22 thu nhỏ đáng kể bề mặt tấn công công khai. Ở Phần 5.6, chúng ta sẽ dọn dẹp sạch hạ tầng để đưa chi phí nhàn rỗi về $0.00/tháng.

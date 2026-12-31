@@ -6,35 +6,8 @@ chapter: false
 pre: " <b> 6. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
+Trong thời gian thực tập tại Amazon Web Services Viet Nam Company Limited (chương trình Workforce Bootcamp - First Cloud AI Journey) từ 01/11/2026 đến 31/12/2026, tôi có cơ hội học hỏi, thực hành và áp dụng kiến thức chuyên ngành Công nghệ Thông tin vào môi trường làm việc thực tế. Tôi tham gia dự án Project V (WCMIH_AWS_I), phụ trách thiết kế cơ sở dữ liệu PostgreSQL (ERD) và các bản migration (pgvector), đóng gói môi trường local và production bằng Docker Compose và Caddy HTTPS reverse proxy, xây dựng API xác thực, cũng như thực hiện kiểm thử E2E và UAT (WCM-7 đến WCM-87). Qua đó, tôi đã nâng cao kỹ năng về thiết kế cơ sở dữ liệu, Docker, phát triển backend API, bảo mật reverse proxy, kiểm thử tự động/E2E và viết tài liệu kỹ thuật.
 
-Trong suốt thời gian thực tập tại **[Tên công ty/tổ chức]** từ **[ngày bắt đầu]** đến **[ngày kết thúc]**, tôi đã có cơ hội học hỏi, rèn luyện và áp dụng kiến thức đã được trang bị tại trường vào môi trường làm việc thực tế.  
-Tôi đã tham gia **[mô tả ngắn gọn dự án hoặc công việc chính]**, qua đó cải thiện kỹ năng **[liệt kê kỹ năng: lập trình, phân tích, viết báo cáo, giao tiếp…]**.  
+Nhìn chung, tôi tự đánh giá kết quả thực tập ở mức Tốt. Tôi thể hiện tốt kiến thức chuyên môn, khả năng học hỏi nhanh, tính chủ động, tinh thần trách nhiệm, kỹ năng làm việc nhóm và tác phong chuyên nghiệp, đóng góp hiệu quả vào tiến độ chung của dự án. Tôi luôn cố gắng hoàn thành đúng hạn các ticket trên Linear, tuân thủ quy chuẩn repository và chủ động phối hợp với các thành viên trong nhóm.
 
-Về tác phong, tôi luôn cố gắng hoàn thành tốt nhiệm vụ, tuân thủ nội quy, và tích cực trao đổi với đồng nghiệp để nâng cao hiệu quả công việc.
-
-Để phản ánh một cách khách quan quá trình thực tập, tôi xin tự đánh giá bản thân dựa trên các tiêu chí dưới đây:
-
-
-| STT | Tiêu chí                            | Mô tả                                                                                            | Tốt | Khá | Trung bình |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------ | --- | --- | ---------- |
-| 1   | **Kiến thức và kỹ năng chuyên môn** | Hiểu biết về ngành, áp dụng kiến thức vào thực tế, kỹ năng sử dụng công cụ, chất lượng công việc | ✅   | ☐   | ☐          |
-| 2   | **Khả năng học hỏi**                | Tiếp thu kiến thức mới, học hỏi nhanh                                                            | ☐   | ✅   | ☐          |
-| 3   | **Chủ động**                        | Tự tìm hiểu, nhận nhiệm vụ mà không chờ chỉ dẫn                                                  | ✅   | ☐   | ☐          |
-| 4   | **Tinh thần trách nhiệm**           | Hoàn thành công việc đúng hạn, đảm bảo chất lượng                                                | ✅   | ☐   | ☐          |
-| 5   | **Kỷ luật**                         | Tuân thủ giờ giấc, nội quy, quy trình làm việc                                                   | ☐   | ☐   | ✅          |
-| 6   | **Tính cầu tiến**                   | Sẵn sàng nhận feedback và cải thiện bản thân                                                     | ☐   | ✅   | ☐          |
-| 7   | **Giao tiếp**                       | Trình bày ý tưởng, báo cáo công việc rõ ràng                                                     | ☐   | ✅   | ☐          |
-| 8   | **Hợp tác nhóm**                    | Làm việc hiệu quả với đồng nghiệp, tham gia nhóm                                                 | ✅   | ☐   | ☐          |
-| 9   | **Ứng xử chuyên nghiệp**            | Tôn trọng đồng nghiệp, đối tác, môi trường làm việc                                              | ✅   | ☐   | ☐          |
-| 10  | **Tư duy giải quyết vấn đề**        | Nhận diện vấn đề, đề xuất giải pháp, sáng tạo                                                    | ☐   | ✅   | ☐          |
-| 11  | **Đóng góp vào dự án/tổ chức**      | Hiệu quả công việc, sáng kiến cải tiến, ghi nhận từ team                                         | ✅   | ☐   | ☐          |
-| 12  | **Tổng thể**                        | Đánh giá chung về toàn bộ quá trình thực tập                                                     | ✅   | ☐   | ☐          |
-
-### Cần cải thiện
-
-* Nâng cao tính kỹ luật, chấp hành nghiêm chỉnh nội quy của công ty hoặc bất kỳ trong một tổ chức nào
-* Cải thiện trong cách tư duy giải quyết vấn đề
-* Học cách giao tiếp tốt hơn trong giao tiếp hằng ngày và trong công việc, xử lý tình huống
+Những điểm tôi cần tiếp tục cải thiện gồm nâng cao tính kỷ luật trong việc xử lý dứt điểm các đầu việc còn tồn đọng trong backlog (như WCM-48), cải thiện kỹ năng phân tích và gỡ lỗi cho các bài toán về mạng production và luồng AI streaming, cũng như trau dồi khả năng giao tiếp kỹ thuật và báo cáo rõ ràng hơn khi review UAT và bàn giao công việc.
